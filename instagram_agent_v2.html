@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instagram Agent</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f4f0;color:#1a1a1a;min-height:100vh}
+
+/* HEADER */
+.header{background:#fff;border-bottom:1px solid #e8e6e0;padding:14px 24px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
+.header-icon{width:34px;height:34px;background:linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.header-icon svg{width:18px;height:18px;fill:#fff}
+.header-title{font-size:15px;font-weight:600}
+.header-sub{font-size:11px;color:#999;margin-top:1px}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.n8n-url-input{border:1px solid #e0ddd7;border-radius:7px;padding:6px 10px;font-size:12px;font-family:monospace;width:280px;background:#faf9f7;color:#1a1a1a}
+.n8n-url-input:focus{outline:none;border-color:#aaa}
+.btn-sm{background:#1a1a1a;color:#fff;border:none;border-radius:7px;padding:6px 12px;font-size:12px;cursor:pointer;white-space:nowrap}
+.btn-sm:hover{background:#333}
+
+/* STEPS BAR */
+.steps-bar{background:#fff;border-bottom:1px solid #e8e6e0;padding:0 24px;display:flex;overflow-x:auto}
+.step-item{padding:12px 18px;font-size:12px;color:#aaa;cursor:pointer;border-bottom:2px solid transparent;display:flex;align-items:center;gap:7px;white-space:nowrap;transition:color .15s}
+.step-item.active{color:#1a1a1a;border-bottom-color:#1a1a1a;font-weight:500}
+.step-item.done{color:#2a9d5c}
+.step-item.locked{cursor:not-allowed;opacity:.5}
+.step-num{width:18px;height:18px;border-radius:50%;background:#e8e6e0;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0;color:#888}
+.step-item.active .step-num{background:#1a1a1a;color:#fff}
+.step-item.done .step-num{background:#2a9d5c;color:#fff}
+
+/* MAIN */
+.main{max-width:820px;margin:0 auto;padding:28px 24px}
+
+/* CARDS */
+.card{background:#fff;border:1px solid #e8e6e0;border-radius:14px;padding:22px;margin-bottom:18px}
+.card-title{font-size:15px;font-weight:600;margin-bottom:4px}
+.card-sub{font-size:12px;color:#888;margin-bottom:18px}
+
+/* FORM */
+.form-group{margin-bottom:16px}
+.form-label{font-size:12px;font-weight:500;color:#444;margin-bottom:6px;display:block}
+.form-label span{color:#aaa;font-weight:400;margin-left:4px}
+.form-input,.form-textarea,.form-select{width:100%;border:1px solid #e0ddd7;border-radius:9px;padding:10px 13px;font-size:13px;font-family:inherit;background:#faf9f7;color:#1a1a1a;transition:border .15s}
+.form-input:focus,.form-textarea:focus,.form-select:focus{outline:none;border-color:#aaa;background:#fff}
+.form-textarea{resize:vertical;min-height:90px;line-height:1.6}
+.form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chip-group{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:6px 14px;border-radius:100px;font-size:12px;cursor:pointer;border:1px solid #e0ddd7;background:#faf9f7;color:#555;transition:all .15s;user-select:none}
+.chip.selected{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+
+/* UPLOAD */
+.upload-zone{border:1.5px dashed #d0cdc7;border-radius:10px;padding:24px;text-align:center;cursor:pointer;transition:all .15s;background:#faf9f7;position:relative}
+.upload-zone:hover{border-color:#999;background:#f5f4f0}
+.upload-zone.dragover{border-color:#1a1a1a;background:#f0efe9}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-zone-icon{font-size:28px;margin-bottom:8px;color:#ccc}
+.upload-zone p{font-size:12px;color:#888}
+.upload-zone strong{color:#555;font-size:13px}
+.preview-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.preview-item{width:72px;height:72px;border-radius:8px;object-fit:cover;border:1px solid #e8e6e0;position:relative}
+.preview-wrap{position:relative;display:inline-block}
+.preview-remove{position:absolute;top:-5px;right:-5px;width:16px;height:16px;background:#e24b4a;border-radius:50%;color:#fff;font-size:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;border:none;line-height:1}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:11px 20px;border-radius:9px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid #e0ddd7;background:#fff;color:#1a1a1a;transition:all .12s}
+.btn:hover{background:#f5f4f0}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.btn-primary:hover{background:#333}
+.btn-success{background:#2a9d5c;color:#fff;border-color:#2a9d5c}
+.btn-success:hover{background:#22864e}
+.btn-ig{background:linear-gradient(135deg,#f09433,#dc2743,#bc1888);color:#fff;border:none}
+.btn-ig:hover{opacity:.9}
+.btn-danger{color:#dc2626;border-color:#fca5a5}
+.btn-danger:hover{background:#fef2f2}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+
+/* CONTENT DISPLAY */
+.content-block{background:#f8f7f3;border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.75;color:#333;white-space:pre-wrap;word-break:break-word;border:1px solid #eceae4;max-height:360px;overflow-y:auto}
+.post-block{margin-bottom:20px}
+.post-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:#999;margin-bottom:8px}
+.divider{height:1px;background:#eceae4;margin:18px 0}
+
+/* IMAGE GRID */
+.img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:10px}
+.img-option{border:2px solid transparent;border-radius:10px;overflow:hidden;cursor:pointer;transition:border .15s;position:relative}
+.img-option:hover{border-color:#aaa}
+.img-option.selected{border-color:#1a1a1a}
+.img-option img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.img-option-label{padding:5px 8px;font-size:11px;color:#666;text-align:center;background:#f8f7f3}
+.img-option.selected .img-option-label{background:#1a1a1a;color:#fff}
+.img-check{position:absolute;top:6px;right:6px;width:20px;height:20px;background:#1a1a1a;border-radius:50%;display:none;align-items:center;justify-content:center}
+.img-option.selected .img-check{display:flex}
+.img-check svg{width:11px;height:11px;fill:#fff}
+
+/* SCHEDULE */
+.schedule-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:10px}
+.schedule-card{border:1px solid #e0ddd7;border-radius:10px;padding:12px 14px;background:#faf9f7}
+.schedule-card .day{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.schedule-card .theme{font-size:13px;font-weight:500;color:#1a1a1a;margin-bottom:8px}
+.schedule-card input[type=datetime-local]{width:100%;border:1px solid #e0ddd7;border-radius:7px;padding:6px 8px;font-size:12px;background:#fff;color:#1a1a1a}
+
+/* STATUS */
+.status-bar{padding:10px 14px;border-radius:9px;font-size:12px;margin-top:14px;display:none}
+.status-bar.show{display:block}
+.status-loading{background:#dbeafe;color:#1e40af}
+.status-success{background:#d1fae5;color:#065f46}
+.status-error{background:#fee2e2;color:#991b1b}
+.status-info{background:#f3f4f6;color:#374151}
+
+/* SPINNER */
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+.spin-dark{border-color:rgba(0,0,0,.1);border-top-color:#1a1a1a}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* FEEDBACK */
+.feedback-box{margin-top:14px;display:none}
+.feedback-box.open{display:block}
+.feedback-row{display:flex;gap:8px;margin-top:8px;align-items:flex-end}
+.feedback-row textarea{flex:1;border:1px solid #e0ddd7;border-radius:9px;padding:9px 12px;font-size:13px;font-family:inherit;background:#faf9f7;color:#1a1a1a;resize:none;min-height:70px}
+.feedback-row textarea:focus{outline:none;border-color:#aaa}
+
+/* EMPTY */
+.empty{text-align:center;padding:36px 20px;color:#bbb}
+.empty-icon{font-size:36px;margin-bottom:10px;opacity:.4}
+.empty p{font-size:13px;line-height:1.6}
+
+/* PREVIEW FINAL */
+.ig-preview{display:flex;gap:14px;padding:14px;background:#f8f7f3;border-radius:10px;border:1px solid #eceae4;margin-bottom:12px;align-items:flex-start}
+.ig-preview img{width:90px;height:90px;object-fit:cover;border-radius:8px;flex-shrink:0}
+.ig-preview-body{}
+.ig-preview-num{font-size:10px;font-weight:600;color:#aaa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.ig-preview-caption{font-size:12px;line-height:1.6;color:#333}
+.ig-preview-date{font-size:11px;color:#999;margin-top:6px}
+.ig-preview-date input{border:1px solid #e0ddd7;border-radius:6px;padding:4px 8px;font-size:11px;background:#fff;color:#1a1a1a;margin-left:6px}
+
+/* POST TOGGLE */
+.post-tabs{display:flex;gap:0;border-bottom:1px solid #e8e6e0;margin-bottom:18px}
+.post-tab{padding:8px 16px;font-size:12px;color:#aaa;cursor:pointer;border-bottom:2px solid transparent;font-weight:500}
+.post-tab.active{color:#1a1a1a;border-bottom-color:#1a1a1a}
+
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">
+    <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+  </div>
+  <div>
+    <div class="header-title">Instagram Agent</div>
+    <div class="header-sub">Geração e publicação de posts com IA</div>
+  </div>
+  <div class="header-right">
+    <label style="font-size:11px;color:#aaa">URL n8n</label>
+    <input class="n8n-url-input" id="n8n-url" placeholder="https://seu-app.n8n.cloud" />
+    <button class="btn-sm" onclick="saveN8nUrl()">Salvar</button>
+  </div>
+</div>
+
+<div class="steps-bar">
+  <div class="step-item active" id="tab-0" onclick="goStep(0)"><div class="step-num">1</div>Briefing</div>
+  <div class="step-item locked" id="tab-1" onclick="goStep(1)"><div class="step-num">2</div>Cronograma</div>
+  <div class="step-item locked" id="tab-2" onclick="goStep(2)"><div class="step-num">3</div>Conteúdo</div>
+  <div class="step-item locked" id="tab-3" onclick="goStep(3)"><div class="step-num">4</div>Imagens</div>
+  <div class="step-item locked" id="tab-4" onclick="goStep(4)"><div class="step-num">5</div>Publicação</div>
+</div>
+
+<div class="main">
+
+<!-- ═══════════════════════════════════════════
+     ETAPA 1 — BRIEFING
+═══════════════════════════════════════════ -->
+<div id="step-0">
+  <div class="card">
+    <div class="card-title">Briefing do perfil</div>
+    <div class="card-sub">Preencha uma vez. O agente usa essas informações para gerar todos os posts.</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Nome do perfil <span>@usuario</span></label>
+        <input class="form-input" id="b-perfil" placeholder="@tecidonacena" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nicho / segmento</label>
+        <input class="form-input" id="b-nicho" placeholder="Ex: moda sustentável, nutrição esportiva..." />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Descrição do perfil</label>
+      <textarea class="form-textarea" id="b-descricao" placeholder="O que é o perfil, o que publica, qual o propósito..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Público-alvo</label>
+      <textarea class="form-textarea" id="b-publico" placeholder="Quem você quer alcançar? Idade, interesses, dores, desejos..." style="min-height:70px"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Tom de voz</label>
+      <div class="chip-group" id="tom-chips">
+        <div class="chip selected" onclick="toggleChip(this,'tom')">Descontraído</div>
+        <div class="chip" onclick="toggleChip(this,'tom')">Educativo</div>
+        <div class="chip" onclick="toggleChip(this,'tom')">Inspiracional</div>
+        <div class="chip" onclick="toggleChip(this,'tom')">Profissional</div>
+        <div class="chip" onclick="toggleChip(this,'tom')">Humorístico</div>
+        <div class="chip" onclick="toggleChip(this,'tom')">Íntimo e pessoal</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Tipos de post preferidos</label>
+      <div class="chip-group" id="tipo-chips">
+        <div class="chip selected" onclick="toggleChip(this,'tipo')">Carrossel educativo</div>
+        <div class="chip selected" onclick="toggleChip(this,'tipo')">Foto com legenda</div>
+        <div class="chip" onclick="toggleChip(this,'tipo')">Reels</div>
+        <div class="chip" onclick="toggleChip(this,'tipo')">Dica rápida</div>
+        <div class="chip" onclick="toggleChip(this,'tipo')">Bastidores</div>
+        <div class="chip" onclick="toggleChip(this,'tipo')">Antes e depois</div>
+        <div class="chip" onclick="toggleChip(this,'tipo')">Lista numerada</div>
+        <div class="chip" onclick="toggleChip(this,'tipo')">Depoimento / prova social</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Quantos posts por semana? <span>(máx. 5)</span></label>
+      <div class="chip-group" id="qty-chips">
+        <div class="chip" onclick="toggleChip(this,'qty')">1</div>
+        <div class="chip selected" onclick="toggleChip(this,'qty')">2</div>
+        <div class="chip" onclick="toggleChip(this,'qty')">3</div>
+        <div class="chip" onclick="toggleChip(this,'qty')">4</div>
+        <div class="chip" onclick="toggleChip(this,'qty')">5</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Temas a evitar <span>opcional</span></label>
+      <input class="form-input" id="b-evitar" placeholder="Ex: política, concorrentes, preços, polêmicas..." />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Imagens de referência visual <span>estilo, paleta, composição</span></label>
+      <div class="upload-zone" id="ref-zone" ondragover="dragOver(event,'ref-zone')" ondragleave="dragLeave('ref-zone')" ondrop="dropFiles(event,'ref-imgs')">
+        <input type="file" accept="image/*" multiple onchange="addFiles(this.files,'ref-imgs')" />
+        <div class="upload-zone-icon">🖼</div>
+        <strong>Solte imagens aqui ou clique para selecionar</strong>
+        <p>PNG, JPG, WEBP — até 5 imagens de referência de estilo visual</p>
+      </div>
+      <div class="preview-grid" id="ref-imgs-preview"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="submitBriefing()">
+        <span id="spin-briefing" class="spin hidden"></span>
+        Enviar briefing e gerar cronograma →
+      </button>
+    </div>
+    <div class="status-bar" id="status-0"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     ETAPA 2 — CRONOGRAMA
+═══════════════════════════════════════════ -->
+<div id="step-1" class="hidden">
+  <div class="card">
+    <div class="card-title">Cronograma semanal</div>
+    <div class="card-sub">Revise e ajuste os temas e horários sugeridos pelo agente.</div>
+
+    <div id="schedule-content">
+      <div class="empty">
+        <div class="empty-icon">📅</div>
+        <p>O agente está gerando o cronograma...<br>Aguarde alguns segundos.</p>
+      </div>
+    </div>
+
+    <div class="feedback-box" id="feedback-cronograma">
+      <textarea id="feedback-text-cron" placeholder="Descreva o que quer ajustar: temas, dias, formatos..." style="width:100%;border:1px solid #e0ddd7;border-radius:9px;padding:9px 12px;font-size:13px;font-family:inherit;background:#faf9f7;color:#1a1a1a;resize:vertical;min-height:80px"></textarea>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn btn-primary" onclick="regenerate('cronograma')">
+          <span id="spin-regen-cron" class="spin hidden"></span>
+          Regerar cronograma
+        </button>
+        <button class="btn" onclick="closeFeedback('cronograma')">Cancelar</button>
+      </div>
+    </div>
+
+    <div class="btn-row" id="actions-cron">
+      <button class="btn btn-success" onclick="approveCronograma()">
+        <span id="spin-approve-cron" class="spin hidden"></span>
+        ✓ Aprovar e gerar conteúdo →
+      </button>
+      <button class="btn" onclick="openFeedback('cronograma')">Solicitar ajuste</button>
+    </div>
+    <div class="status-bar" id="status-1"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     ETAPA 3 — CONTEÚDO
+═══════════════════════════════════════════ -->
+<div id="step-2" class="hidden">
+  <div class="card">
+    <div class="card-title">Conteúdo dos posts</div>
+    <div class="card-sub">Revise legendas, CTAs e hashtags de cada post.</div>
+
+    <div id="content-posts"></div>
+
+    <div class="feedback-box" id="feedback-conteudo">
+      <div class="post-label" id="feedback-conteudo-label">Ajuste para todos os posts</div>
+      <textarea id="feedback-text-cont" placeholder="Ex: Post 1 — deixe mais curto e use emojis. Post 2 — adicione uma pergunta no final para engajar..." style="width:100%;border:1px solid #e0ddd7;border-radius:9px;padding:9px 12px;font-size:13px;font-family:inherit;background:#faf9f7;color:#1a1a1a;resize:vertical;min-height:90px"></textarea>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn btn-primary" onclick="regenerate('conteudo')">
+          <span id="spin-regen-cont" class="spin hidden"></span>
+          Regerar conteúdo
+        </button>
+        <button class="btn" onclick="closeFeedback('conteudo')">Cancelar</button>
+      </div>
+    </div>
+
+    <div class="btn-row" id="actions-cont">
+      <button class="btn btn-success" onclick="approveConteudo()">
+        <span id="spin-approve-cont" class="spin hidden"></span>
+        ✓ Aprovar e gerar imagens →
+      </button>
+      <button class="btn" onclick="openFeedback('conteudo')">Solicitar ajuste</button>
+    </div>
+    <div class="status-bar" id="status-2"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     ETAPA 4 — IMAGENS
+═══════════════════════════════════════════ -->
+<div id="step-3" class="hidden">
+  <div class="card">
+    <div class="card-title">Imagens geradas</div>
+    <div class="card-sub">Escolha uma variação por post. Você pode sugerir ajustes ou enviar uma referência visual pontual.</div>
+
+    <div id="images-posts"></div>
+
+    <div class="feedback-box" id="feedback-imagens">
+      <textarea id="feedback-text-img" placeholder="Ex: No post 1 quero fundo branco minimalista. No post 2 adicione a textura de tecido que vou enviar abaixo..." style="width:100%;border:1px solid #e0ddd7;border-radius:9px;padding:9px 12px;font-size:13px;font-family:inherit;background:#faf9f7;color:#1a1a1a;resize:vertical;min-height:80px"></textarea>
+      <div class="form-group" style="margin-top:10px">
+        <label class="form-label">Imagem de referência pontual <span>opcional — será incorporada no prompt do post</span></label>
+        <div class="upload-zone" id="ref-img-zone" ondragover="dragOver(event,'ref-img-zone')" ondragleave="dragLeave('ref-img-zone')" ondrop="dropFiles(event,'adj-img')" style="padding:16px">
+          <input type="file" accept="image/*" onchange="addFiles(this.files,'adj-img')" />
+          <strong style="font-size:13px;color:#666">Clique ou solte uma imagem de referência</strong>
+        </div>
+        <div class="preview-grid" id="adj-img-preview"></div>
+      </div>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn btn-primary" onclick="regenerate('imagens')">
+          <span id="spin-regen-img" class="spin hidden"></span>
+          Regerar imagens com ajuste
+        </button>
+        <button class="btn" onclick="closeFeedback('imagens')">Cancelar</button>
+      </div>
+    </div>
+
+    <div class="btn-row" id="actions-img">
+      <button class="btn btn-success" onclick="approveImagens()">
+        <span id="spin-approve-img" class="spin hidden"></span>
+        ✓ Aprovar imagens →
+      </button>
+      <button class="btn" onclick="openFeedback('imagens')">Ajustar / nova referência</button>
+    </div>
+    <div class="status-bar" id="status-3"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     ETAPA 5 — PUBLICAÇÃO
+═══════════════════════════════════════════ -->
+<div id="step-4" class="hidden">
+  <div class="card">
+    <div class="card-title">Confirmar publicação</div>
+    <div class="card-sub">Revise cada post, ajuste a data/hora se quiser, e confirme a publicação.</div>
+
+    <div id="publish-preview"></div>
+
+    <div class="btn-row" id="actions-pub">
+      <button class="btn btn-ig" onclick="publish()">
+        <span id="spin-pub" class="spin hidden"></span>
+        📸 Publicar / agendar no Instagram
+      </button>
+      <button class="btn btn-danger" onclick="cancelPublish()">Cancelar tudo</button>
+    </div>
+    <div class="status-bar" id="status-4"></div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────
+const S = {
+  n8nUrl: localStorage.getItem('n8nUrl') || '',
+  briefing: {},
+  refImgs: [],   // base64 das imagens de referência do briefing
+  adjImg: null,  // base64 da imagem de ajuste pontual
+  cronograma: [],
+  conteudo: [],
+  imagens: {},   // { postIdx: selectedUrl }
+  schedules: {}, // { postIdx: datetime }
+  currentStep: 0,
+  unlockedSteps: new Set([0])
+};
+
+document.getElementById('n8n-url').value = S.n8nUrl;
+
+function saveN8nUrl(){
+  S.n8nUrl = document.getElementById('n8n-url').value.trim().replace(/\/$/,'');
+  localStorage.setItem('n8nUrl', S.n8nUrl);
+  showStatus(0,'URL do n8n salva!','success');
+  setTimeout(()=>hideStatus(0),2000);
+}
+
+// ─── NAVIGATION ──────────────────────────────────────────────
+function goStep(i){
+  if(!S.unlockedSteps.has(i)) return;
+  document.querySelectorAll('[id^="step-"]').forEach(el=>el.classList.add('hidden'));
+  document.getElementById('step-'+i).classList.remove('hidden');
+  document.querySelectorAll('.step-item').forEach((t,j)=>{
+    t.classList.remove('active');
+    if(j===i) t.classList.add('active');
+  });
+  S.currentStep=i;
+}
+
+function unlockStep(i){
+  S.unlockedSteps.add(i);
+  const tab=document.getElementById('tab-'+i);
+  tab.classList.remove('locked');
+}
+
+function markDone(i){
+  document.getElementById('tab-'+i).classList.add('done');
+}
+
+// ─── FILE UPLOADS ─────────────────────────────────────────────
+function dragOver(e,id){e.preventDefault();document.getElementById(id).classList.add('dragover')}
+function dragLeave(id){document.getElementById(id).classList.remove('dragover')}
+function dropFiles(e,key){e.preventDefault();dragLeave(e.target.id||'');addFiles(e.dataTransfer.files,key)}
+
+function addFiles(files,key){
+  Array.from(files).forEach(f=>{
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      const b64=ev.target.result;
+      if(key==='ref-imgs'){
+        if(S.refImgs.length>=5){showStatus(0,'Máximo de 5 imagens de referência.','error');return;}
+        S.refImgs.push({name:f.name,data:b64,type:f.type});
+        renderPreviews('ref-imgs-preview',S.refImgs,'ref-imgs');
+      } else if(key==='adj-img'){
+        S.adjImg={name:f.name,data:b64,type:f.type};
+        renderSinglePreview('adj-img-preview',S.adjImg);
+      }
+    };
+    reader.readAsDataURL(f);
+  });
+}
+
+function renderPreviews(containerId,arr,key){
+  const c=document.getElementById(containerId);
+  c.innerHTML=arr.map((img,i)=>`
+    <div class="preview-wrap">
+      <img src="${img.data}" class="preview-item" />
+      <button class="preview-remove" onclick="removeImg(${i},'${key}')" title="Remover">✕</button>
+    </div>`).join('');
+}
+
+function renderSinglePreview(containerId,img){
+  document.getElementById(containerId).innerHTML=`
+    <div class="preview-wrap">
+      <img src="${img.data}" class="preview-item" />
+      <button class="preview-remove" onclick="removeAdjImg()" title="Remover">✕</button>
+    </div>`;
+}
+
+function removeImg(i,key){
+  if(key==='ref-imgs'){S.refImgs.splice(i,1);renderPreviews('ref-imgs-preview',S.refImgs,'ref-imgs');}
+}
+function removeAdjImg(){S.adjImg=null;document.getElementById('adj-img-preview').innerHTML='';}
+
+// ─── CHIP TOGGLE ──────────────────────────────────────────────
+function toggleChip(el,group){
+  if(group==='qty'){
+    document.querySelectorAll('#qty-chips .chip').forEach(c=>c.classList.remove('selected'));
+    el.classList.add('selected');
+  } else {
+    el.classList.toggle('selected');
+  }
+}
+
+function getChips(id){
+  return Array.from(document.querySelectorAll('#'+id+' .chip.selected')).map(c=>c.textContent);
+}
+
+// ─── STATUS ───────────────────────────────────────────────────
+function showStatus(step,msg,type){
+  const el=document.getElementById('status-'+step);
+  el.textContent=msg;
+  el.className='status-bar show status-'+type;
+}
+function hideStatus(step){
+  document.getElementById('status-'+step).className='status-bar';
+}
+
+// ─── FEEDBACK ─────────────────────────────────────────────────
+function openFeedback(key){document.getElementById('feedback-'+key).classList.add('open')}
+function closeFeedback(key){document.getElementById('feedback-'+key).classList.remove('open')}
+
+// ─── API CALL TO N8N ─────────────────────────────────────────
+async function callN8n(path, payload){
+  const url = S.n8nUrl + path;
+  const res = await fetch(url, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(payload)
+  });
+  if(!res.ok) throw new Error('HTTP '+res.status);
+  return await res.json();
+}
+
+// ─── ETAPA 1: BRIEFING ───────────────────────────────────────
+async function submitBriefing(){
+  if(!S.n8nUrl){showStatus(0,'Cole a URL do n8n no campo acima e salve.','error');return;}
+  const perfil=document.getElementById('b-perfil').value.trim();
+  const nicho=document.getElementById('b-nicho').value.trim();
+  const descricao=document.getElementById('b-descricao').value.trim();
+  const publico=document.getElementById('b-publico').value.trim();
+  if(!perfil||!descricao||!publico){showStatus(0,'Preencha pelo menos perfil, descrição e público-alvo.','error');return;}
+
+  const tom=getChips('tom-chips');
+  const tipos=getChips('tipo-chips');
+  const qtdChip=document.querySelector('#qty-chips .chip.selected');
+  const qtd=qtdChip?parseInt(qtdChip.textContent):2;
+  const evitar=document.getElementById('b-evitar').value.trim();
+
+  S.briefing={perfil,nicho,descricao,publico,tom:tom.join(', '),tipos:tipos.join(', '),qtd,evitar};
+
+  const spin=document.getElementById('spin-briefing');
+  spin.classList.remove('hidden');
+  showStatus(0,'Enviando briefing e gerando cronograma...','loading');
+
+  try{
+    const payload={
+      briefing: S.briefing,
+      ref_imgs: S.refImgs.map(i=>({data:i.data.split(',')[1],type:i.type,name:i.name}))
+    };
+    const data = await callN8n('/webhook/instagram-briefing', payload);
+    S.cronograma = data.cronograma || [];
+    markDone(0);
+    unlockStep(1);
+    renderCronograma(S.cronograma);
+    goStep(1);
+    showStatus(1,'Cronograma gerado! Revise abaixo.','success');
+    setTimeout(()=>hideStatus(1),3000);
+  } catch(e){
+    showStatus(0,'Erro ao conectar ao n8n. Verifique a URL e se o webhook está ativo.','error');
+  } finally{
+    spin.classList.add('hidden');
+  }
+}
+
+// ─── ETAPA 2: CRONOGRAMA ─────────────────────────────────────
+function renderCronograma(posts){
+  if(!posts||!posts.length){
+    document.getElementById('schedule-content').innerHTML='<div class="empty"><div class="empty-icon">📅</div><p>Nenhum dado recebido.</p></div>';
+    return;
+  }
+  const now=new Date();
+  let html='<div class="schedule-grid">';
+  posts.forEach((p,i)=>{
+    const dt=p.datetime||(()=>{const d=new Date(now);d.setDate(d.getDate()+i*2+1);d.setHours(9,0,0,0);return d.toISOString().slice(0,16)})();
+    S.schedules[i]=dt;
+    html+=`<div class="schedule-card">
+      <div class="day">Post ${i+1}</div>
+      <div class="theme">${esc(p.tema||p.theme||'Tema '+(i+1))}</div>
+      <div style="font-size:12px;color:#888;margin-bottom:8px;line-height:1.5">${esc(p.justificativa||p.formato||'')}</div>
+      <input type="datetime-local" value="${dt}" onchange="S.schedules[${i}]=this.value" />
+    </div>`;
+  });
+  html+='</div>';
+  document.getElementById('schedule-content').innerHTML=html;
+}
+
+async function approveCronograma(){
+  const spin=document.getElementById('spin-approve-cron');
+  spin.classList.remove('hidden');
+  showStatus(1,'Aprovando e gerando conteúdo...','loading');
+  try{
+    const schedules=Object.keys(S.schedules).map(i=>({...S.cronograma[i],datetime:S.schedules[i]}));
+    const data=await callN8n('/webhook/instagram-approve-cronograma',{cronograma:schedules,briefing:S.briefing});
+    S.conteudo=data.conteudo||[];
+    markDone(1);unlockStep(2);
+    renderConteudo(S.conteudo);
+    goStep(2);
+    showStatus(2,'Conteúdo gerado! Revise cada post.','success');
+    setTimeout(()=>hideStatus(2),3000);
+  }catch(e){showStatus(1,'Erro ao aprovar cronograma.','error');}
+  finally{spin.classList.add('hidden');}
+}
+
+async function regenerate(key){
+  const feedbacks={
+    cronograma:{spin:'spin-regen-cron',text:'feedback-text-cron',path:'/webhook/instagram-regen-cronograma',status:1},
+    conteudo:{spin:'spin-regen-cont',text:'feedback-text-cont',path:'/webhook/instagram-regen-conteudo',status:2},
+    imagens:{spin:'spin-regen-img',text:'feedback-text-img',path:'/webhook/instagram-regen-imagens',status:3}
+  };
+  const cfg=feedbacks[key];
+  const spin=document.getElementById(cfg.spin);
+  spin.classList.remove('hidden');
+  showStatus(cfg.status,'Regenerando com ajuste...','loading');
+  try{
+    const feedback=document.getElementById(cfg.text).value;
+    const payload={feedback,briefing:S.briefing,cronograma:S.cronograma,conteudo:S.conteudo};
+    if(key==='imagens'&&S.adjImg) payload.adj_img={data:S.adjImg.data.split(',')[1],type:S.adjImg.type};
+    const data=await callN8n(cfg.path,payload);
+    if(key==='cronograma'){S.cronograma=data.cronograma||[];renderCronograma(S.cronograma);}
+    if(key==='conteudo'){S.conteudo=data.conteudo||[];renderConteudo(S.conteudo);}
+    if(key==='imagens'){renderImagens(data.imagens||{});}
+    closeFeedback(key);
+    showStatus(cfg.status,'Regenerado com sucesso!','success');
+    setTimeout(()=>hideStatus(cfg.status),3000);
+  }catch(e){showStatus(cfg.status,'Erro ao regenerar.','error');}
+  finally{spin.classList.add('hidden');}
+}
+
+// ─── ETAPA 3: CONTEÚDO ───────────────────────────────────────
+function renderConteudo(posts){
+  if(!posts||!posts.length){
+    document.getElementById('content-posts').innerHTML='<div class="empty"><p>Nenhum conteúdo recebido.</p></div>';
+    return;
+  }
+  let html='';
+  posts.forEach((p,i)=>{
+    const texto=p.legenda||p.texto||p.content||JSON.stringify(p);
+    html+=`<div class="post-block">
+      <div class="post-label">Post ${i+1}${S.cronograma[i]?' — '+esc(S.cronograma[i].tema||''):''}  <span style="font-weight:400;text-transform:none;color:#bbb">${S.schedules[i]?new Date(S.schedules[i]).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div>
+      <div class="content-block">${esc(texto)}</div>
+    </div>`;
+    if(i<posts.length-1) html+='<div class="divider"></div>';
+  });
+  document.getElementById('content-posts').innerHTML=html;
+}
+
+async function approveConteudo(){
+  const spin=document.getElementById('spin-approve-cont');
+  spin.classList.remove('hidden');
+  showStatus(2,'Aprovando e gerando imagens...','loading');
+  try{
+    const data=await callN8n('/webhook/instagram-approve-conteudo',{conteudo:S.conteudo,briefing:S.briefing,ref_imgs:S.refImgs.map(i=>({data:i.data.split(',')[1],type:i.type}))});
+    const imgs=data.imagens||{};
+    markDone(2);unlockStep(3);
+    renderImagens(imgs);
+    goStep(3);
+    showStatus(3,'Imagens geradas! Selecione uma por post.','success');
+    setTimeout(()=>hideStatus(3),3000);
+  }catch(e){showStatus(2,'Erro ao aprovar conteúdo.','error');}
+  finally{spin.classList.add('hidden');}
+}
+
+// ─── ETAPA 4: IMAGENS ────────────────────────────────────────
+function renderImagens(imgs){
+  // imgs = { 0: ['url1','url2','url3'], 1: [...], ... }
+  if(!imgs||!Object.keys(imgs).length){
+    document.getElementById('images-posts').innerHTML='<div class="empty"><div class="empty-icon">🖼</div><p>Nenhuma imagem recebida.</p></div>';
+    return;
+  }
+  let html='';
+  Object.keys(imgs).forEach(i=>{
+    const variants=imgs[i]||[];
+    const postIdx=parseInt(i);
+    if(!S.imagens[postIdx]) S.imagens[postIdx]=variants[0]||null;
+    html+=`<div class="post-block">
+      <div class="post-label">Post ${postIdx+1}${S.cronograma[postIdx]?' — '+esc(S.cronograma[postIdx].tema||''):''}</div>
+      <div class="img-grid">`;
+    variants.forEach((url,v)=>{
+      const sel=v===0?'selected':'';
+      html+=`<div class="img-option ${sel}" id="imgopt-${postIdx}-${v}" onclick="selectImg(${postIdx},${v},'${url}')">
+        <img src="${url}" onerror="this.parentElement.style.display='none'" loading="lazy"/>
+        <div class="img-option-label">Variação ${v+1}</div>
+        <div class="img-check"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+      </div>`;
+    });
+    html+=`</div></div>`;
+    if(parseInt(i)<Object.keys(imgs).length-1) html+='<div class="divider"></div>';
+  });
+  document.getElementById('images-posts').innerHTML=html;
+}
+
+function selectImg(postIdx,v,url){
+  document.querySelectorAll(`[id^="imgopt-${postIdx}-"]`).forEach(el=>{
+    el.classList.remove('selected');
+    el.querySelector('.img-option-label').textContent='Variação '+(parseInt(el.id.split('-')[2])+1);
+  });
+  const el=document.getElementById(`imgopt-${postIdx}-${v}`);
+  el.classList.add('selected');
+  el.querySelector('.img-option-label').textContent='Variação '+(v+1)+' — selecionada';
+  S.imagens[postIdx]=url;
+}
+
+async function approveImagens(){
+  const spin=document.getElementById('spin-approve-img');
+  spin.classList.remove('hidden');
+  showStatus(3,'Preparando publicação...','loading');
+  try{
+    const selectedImgs=Object.keys(S.imagens).map(i=>({postIdx:parseInt(i),url:S.imagens[i]}));
+    await callN8n('/webhook/instagram-approve-imagens',{imagens:selectedImgs,conteudo:S.conteudo,schedules:S.schedules});
+    markDone(3);unlockStep(4);
+    renderPublicacao();
+    goStep(4);
+    showStatus(4,'Revise os posts abaixo e confirme a publicação.','info');
+  }catch(e){showStatus(3,'Erro ao aprovar imagens.','error');}
+  finally{spin.classList.add('hidden');}
+}
+
+// ─── ETAPA 5: PUBLICAÇÃO ─────────────────────────────────────
+function renderPublicacao(){
+  if(!S.conteudo||!S.conteudo.length){
+    document.getElementById('publish-preview').innerHTML='<div class="empty"><p>Nenhum dado para exibir.</p></div>';
+    return;
+  }
+  let html='';
+  S.conteudo.forEach((p,i)=>{
+    const imgUrl=S.imagens[i]||'';
+    const texto=p.legenda||p.texto||p.content||'';
+    const dt=S.schedules[i]||'';
+    const dtLabel=dt?new Date(dt).toLocaleString('pt-BR',{weekday:'long',day:'2-digit',month:'long',hour:'2-digit',minute:'2-digit'}):'Imediato';
+    html+=`<div class="ig-preview">
+      ${imgUrl?`<img src="${imgUrl}" onerror="this.style.display='none'"/>`:'<div style="width:90px;height:90px;background:#f0efe9;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0">🖼</div>'}
+      <div class="ig-preview-body">
+        <div class="ig-preview-num">Post ${i+1}${S.cronograma[i]?' — '+esc(S.cronograma[i].tema||''):''}</div>
+        <div class="ig-preview-caption">${esc(texto.substring(0,220))}${texto.length>220?'...':''}</div>
+        <div class="ig-preview-date">
+          Publicar em:
+          <input type="datetime-local" value="${dt}" onchange="S.schedules[${i}]=this.value" />
+        </div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('publish-preview').innerHTML=html;
+}
+
+async function publish(){
+  const spin=document.getElementById('spin-pub');
+  spin.classList.remove('hidden');
+  showStatus(4,'Enviando para publicação no Instagram...','loading');
+  try{
+    const posts=S.conteudo.map((p,i)=>({
+      legenda:p.legenda||p.texto||p.content||'',
+      imagem_url:S.imagens[i]||'',
+      scheduled_time:S.schedules[i]||null
+    }));
+    await callN8n('/webhook/instagram-publish',{posts});
+    markDone(4);
+    showStatus(4,'🎉 Posts enviados para publicação no Instagram!','success');
+    document.getElementById('actions-pub').style.display='none';
+  }catch(e){showStatus(4,'Erro ao publicar. Verifique o n8n e o token do Instagram.','error');}
+  finally{spin.classList.add('hidden');}
+}
+
+async function cancelPublish(){
+  await callN8n('/webhook/instagram-cancel',{}).catch(()=>{});
+  showStatus(4,'Publicação cancelada.','error');
+}
+
+// ─── UTILS ───────────────────────────────────────────────────
+function esc(t){return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+</script>
+</body>
+</html>
